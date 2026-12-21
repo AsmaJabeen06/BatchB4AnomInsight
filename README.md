@@ -2,6 +2,8 @@
 
 A React dashboard construction based on the screenshots supplied by the project team. It recreates the dark navy SOC interface and the ten visible application sections: Dashboard, Traffic, Logs, Alerts, Analytics, Threats, Geo Intel, Rules, Reports and About.
 
+Project Link : https://anominsighta.vercel.app/
+
 ## Project structure
 
 ```text
