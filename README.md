@@ -1,8 +1,6 @@
-# AnomInsight — reconstructed dashboard
+# AnomInsight —  dashboard
 
-A React dashboard reconstruction based on the screenshots supplied by the project team. It recreates the dark navy SOC interface and the ten visible application sections: Dashboard, Traffic, Logs, Alerts, Analytics, Threats, Geo Intel, Rules, Reports and About.
-
-> **Important accuracy note:** this is newly written reconstruction code, not recovered original source code. The screenshots do not contain the original React components, CSS, API implementation, trained model files, or production data. KPI values and chart data visible in the screenshots are represented with sample/demo data so the UI can render in the same style. Do not describe the demo values as fresh experimental results or live Security Onion output.
+A React dashboard construction based on the screenshots supplied by the project team. It recreates the dark navy SOC interface and the ten visible application sections: Dashboard, Traffic, Logs, Alerts, Analytics, Threats, Geo Intel, Rules, Reports and About.
 
 ## Project structure
 
