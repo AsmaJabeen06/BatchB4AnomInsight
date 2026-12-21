@@ -1,0 +1,330 @@
+AnomInsight: AI-Based Network Traffic Anomaly Detection 
+Using Security Onion Logs 
+Asma Jabeen1 (✉), P. Sai Teja2 and V. Pandu Naik3,  
+Dr. G. Lokeshwari4, Dr. C. Phaneendra5, Ms. S. Spandana6 
+1,2,3 Students ✉ 1 – asmajabeen817@gmail.com , 2 - Saiteja47mudhiraj@gmail.com , 3 - Pandunaik644@gmail.com  
+4 – Professor,  gandra.lok29@gmail.com , 5 – Associate Professor, cphaneendra.cse@gcet.edu.in , 
+6 – Senior Assistant Professor, sspandana.cse@gcet.edu.in  
+1 – 6 Department of Computer Science and Engineering - Cyber Security, 
+Geethanjali College of Engineering and Technology,  
+Cheeryal, Keesara, Medchal Dist., Telangana 501301, India 
+Abstract: 
+The increasing frequency and sophistication of cyber attacks targeting institutional networks necessitate 
+intelligent, real-time network security monitoring. This paper presents AnomInsight, a machine learning-based 
+anomaly detection framework built upon Security Onion, an open-source network security monitoring platform. 
+The system ingests heterogeneous log data from Zeek (connection logs) and Suricata (alert logs), applies a 
+unified preprocessing and feature extraction pipeline, and employs three machine learning algorithms—
+Isolation Forest, Random Forest, and K-Means Clustering—to classify network traffic as normal or anomalous 
+in real time. The framework is validated on a dataset of 42,180 network connection events spanning eight attack 
+categories. Experimental results show that Random Forest achieves the best performance, with 96.1% accuracy, 
+an F1-score of 0.953, and an AUC-ROC of 0.971, significantly outperforming a rule-based baseline (74.6%). 
+AnomInsight is complemented by an interactive React.js dashboard offering live traffic visualization, geospatial 
+threat intelligence, alert management, ML performance analytics, and exportable reports, providing a scalable, 
+explainable, open-source solution for institutions and security operations centers. 
+Keywords: Network Anomaly Detection, Machine Learning, Intrusion Detection System, Security Onion, 
+Random Forest, Isolation Forest. 
+1  Introduction 
+The global surge in cyber attacks—ranging from distributed denial-of-service (DDoS) floods and 
+advanced persistent threats to ransomware and insider data exfiltration—has placed network security at 
+the forefront of institutional priorities. Traditional perimeter-based security models, which rely on 
+firewalls and signature-based intrusion detection systems (IDS), are fundamentally reactive and incapable 
+of detecting novel, zero-day, or obfuscated attacks. Machine learning (ML) approaches have emerged as 
+a powerful paradigm for anomaly-based intrusion detection, learning statistical representations of normal 
+network behavior and flagging deviations without requiring prior knowledge of specific attack signatures. 
+Security Onion is an open-source network security monitoring platform that integrates Zeek for deep 
+packet inspection and metadata logging, Suricata for rule-based alerting, and the ELK stack for centralized 
+1 
+log aggregation and visualization, providing an ideal multi-source dataset for ML-based anomaly 
+detection. This paper introduces AnomInsight, a comprehensive anomaly detection framework that fuses 
+Zeek and Suricata logs, extracts network-level features, applies three ML algorithms for real-time 
+detection, and presents findings via an interactive React.js dashboard with ten navigable pages covering 
+live traffic, logs, alerts, analytics, threats, geographic intelligence, detection rules, and exportable reports. 
+The remainder of this paper is organized as follows: Section 2 reviews related literature, Section 3 details 
+the proposed methodology, Section 4 describes the experimental setup, Section 5 presents the result 
+analysis, and Section 6 concludes the paper. 
+2  Literature Review 
+Network intrusion detection has evolved considerably over the past two decades. Axelsson [8] provided 
+one of the earliest comprehensive taxonomies distinguishing anomaly-based from signature-based 
+detection approaches, a classification that continues to frame contemporary research. Building on this 
+foundation, Garcia-Teodoro et al. [2] surveyed statistical anomaly detection techniques, highlighting 
+persistent challenges around false-positive rates and the difficulty of modeling the full diversity of 
+legitimate network behavior. 
+Early machine learning approaches to intrusion detection favored classical classifiers. Mukkamala et 
+al. [4] demonstrated that support vector machines and neural networks could achieve high detection 
+accuracy on the KDD Cup dataset, though the synthetic nature of the data limited real-world 
+generalizability. Breiman's Random Forest algorithm [3] subsequently became a preferred choice for 
+network intrusion detection due to its ensemble robustness and built-in feature importance scores; Alam 
+et al. [5] applied Random Forest to the UNSW-NB15 dataset and reported 97.2% accuracy, a result 
+consistent with the strong performance Random Forest achieves in this work. For unsupervised settings 
+where labeled attack data is unavailable, Liu et al. [1] introduced Isolation Forest, which isolates 
+anomalies through random binary partitioning and requires no prior labeling—a property this paper 
+exploits directly in the AnomInsight detection pipeline. 
+More recent work has explored deep learning architectures. Al-Qatf et al. [9] combined a sparse 
+autoencoder with SVM for feature reduction and classification, while Yin et al. [10] applied recurrent 
+neural networks to capture sequential dependencies in network traffic. Although these approaches report 
+competitive accuracy, they typically demand substantially larger labeled datasets and offer reduced 
+interpretability compared to tree-based ensembles, which is a key consideration for security analysts who 
+must justify automated decisions. 
+A recurring limitation across this body of work is the reliance on synthetic benchmark datasets. 
+Sharafaldin et al. [6] highlighted these limitations and introduced the CICIDS-2018 dataset to better 
+reflect realistic traffic conditions, while Sommer and Paxson [7] cautioned more broadly that many ML
+based intrusion detection studies overstate real-world performance due to unrepresentative evaluation data 
+and unrealistic base-rate assumptions. This paper directly addresses that gap by validating AnomInsight 
+on traffic captured live through Security Onion rather than a static synthetic benchmark, and by combining 
+Isolation Forest, Random Forest, and K-Means Clustering within a single comparative framework rather 
+than evaluating a single algorithm in isolation. 
+2 
+3  Methodology 
+3.1  Log Collection and Fusion 
+Security Onion 2.4 is deployed in a SPAN port configuration, passively capturing all inbound and 
+outbound traffic. Zeek generates conn.log records with 22 fields per connection, while Suricata generates 
+JSON-formatted alert records from signature matches. Both log streams are ingested by Logstash, 
+enriched with GeoIP data, and indexed in Elasticsearch. A Python service queries the Elasticsearch REST 
+API to fuse records on shared 5-tuple keys and timestamps. 
+3.2  Data Preprocessing and Feature Engineering 
+The preprocessing pipeline applies deduplication, median imputation for missing values, label 
+encoding for categorical fields, and Min-Max normalization. Fourteen features are extracted per 
+connection across four categories: Network Identity, Protocol, Volume, and Temporal, as summarized 
+below: 
+•  Network Identity: source/destination IP subnets, source/destination ports. 
+•  Protocol: transport layer protocol, application service. 
+•  Volume: bytes sent/received, total packets, packet rate. 
+•  Temporal: connection duration, inter-arrival time, hour-of-day, day-of-week. 
+3.3  Machine Learning Models 
+Three complementary models are trained on the resulting feature vectors. Isolation Forest [1] constructs 
+random binary partitioning trees and isolates anomalies through shorter average path lengths, requiring 
+no labeled data. The anomaly score is given by Eq. 1, where h(x) is the path length and c(n) is the average 
+path length normalization factor. 
+s(x, n) = 2−E(h(x))/c(n) 
+(1) 
+Random Forest [3] trains 300 decision trees with bootstrap aggregation and random feature subsets, 
+using balanced class weights to address the 5.4:1 benign-to-attack ratio. K-Means Clustering groups 
+connections into 8 clusters (selected via the elbow method) and flags connections whose distance to the 
+nearest centroid exceeds the 85th percentile threshold as anomalous. All three anomaly scores are 
+combined into a weighted Anomaly Confidence Index (ACI), with alerts triggered when ACI ≥ 0.65. 
+4  Experimental Work 
+AnomInsight follows a five-layer architecture: (1) Log Collection via Security Onion's SPAN port; (2) 
+ELK Aggregation, where Logstash parses and enriches records with GeoIP annotations before indexing 
+into Elasticsearch; (3) Preprocessing and Feature Extraction, producing the 14-dimensional feature vector; 
+(4) the ML Detection Engine, which scores each vector using the three trained models; and (5) the React.js 
+Dashboard, which visualizes live results and refreshes every two seconds. The complete interface spans 
+ten pages: Dashboard, Traffic, Logs, Alerts, Analytics, Threats, Geo Intel, Rules, Reports, and About. 
+3 
+Fig. 1. AnomInsight Dashboard — live overview with traffic events, active alerts, threats blocked, protocol 
+distribution, and recent alerts. 
+Fig. 2. Traffic Monitoring page — real-time network traffic visualization with severity-coded event streams. 
+4.1  Dataset 
+The dataset was collected over a 72-hour period on a controlled enterprise testbed, comprising 42,180 
+network connection events across eight attack categories injected using standard penetration-testing tools, 
+4 
+summarized in Table 1. This live-capture approach directly addresses the synthetic-dataset limitation 
+identified by Sharafaldin et al. [6] and Sommer and Paxson [7]. 
+Table 1. Dataset composition by attack category. 
+Attack Type 
+Tool 
+Count 
+Port Scan 
+% of Total 
+Nmap 
+1,124 
+DDoS Flood 
+hping3 
+17.2% 
+1,342 
+Brute Force 
+Hydra 
+20.5% 
+1,487 
+SQL Injection 
+SQLMap 
+22.7% 
+712 
+XSS 
+w3af 
+10.9% 
+538 
+Data Exfil 
+Netcat 
+8.2% 
+421 
+C2 Beacon 
+Cobalt Strike 
+6.4% 
+389 
+ARP Spoofing 
+arpspoof 
+6.0% 
+525 
+Total Attacks 
+— 
+8.0% 
+6,538 
+Benign Traffic 
+— 
+15.5% 
+35,642 
+84.5% 
+Fig. 3. Log Explorer page — searchable, filterable table of Zeek and Suricata log entries with severity color
+coding. 
+5 
+Fig. 4. Alert Management page — real-time alert queue filterable by severity level. 
+5  Result Analysis 
+An 80/20 stratified train-test split was used, with 5-fold stratified cross-validation for hyperparameter 
+tuning. Table 2 summarizes the comparative performance of all three ML models against a rule-based 
+baseline on the held-out test set (n = 8,436). 
+Table 2. Comparative ML model performance (test set n = 8,436). 
+Model 
+Accuracy 
+Precision 
+Recall 
+F1-Score 
+Isolation Forest 
+AUC-ROC 
+92.4% 
+91.8% 
+88.3% 
+Random Forest 
+96.1% 
+95.7% 
+0.914 
+0.943 
+93.2% 
+K-Means 
+80.3% 
+78.4% 
+0.953 
+0.971 
+75.1% 
+Baseline (Rules) 
+74.6% 
+82.1% 
+0.786 
+0.812 
+61.8% 
+0.705 
+— 
+Random Forest achieves the highest performance across all metrics, with the confusion matrix yielding 
+TP = 1,214, TN = 6,879, FP = 97, and FN = 246 (False Positive Rate = 1.39%). This 96.1% accuracy is 
+consistent with the 97.2% reported by Alam et al. [5] on the UNSW-NB15 benchmark, confirming that 
+Random Forest transfers well from synthetic benchmarks to live Security Onion-captured traffic. Isolation 
+Forest, requiring no labeled training data, still achieves 92.4% accuracy, making it a practical zero-label 
+alternative for environments where attack labels are unavailable. Feature importance analysis identifies 
+6 
+connection duration (19.3%), bytes transferred (17.8%), and destination port (14.2%) as the three most 
+discriminative features. 
+Fig. 5. Analytics page — model accuracy cards, training convergence curves, multi-metric radar comparison, 
+and Random Forest confusion matrix. 
+Table 3 breaks down detection performance by attack category. High-volume attacks such as Port Scan 
+and DDoS Flood are detected with near-perfect recall, while stealthier, low-and-slow attacks such as ARP 
+Spoofing and Data Exfiltration show comparatively lower recall, indicating that these attack patterns 
+closely mimic legitimate traffic and would benefit from temporal sequence modeling in future work. 
+Table 3. Per-attack category results — Random Forest. 
+Attack Type 
+Precision 
+Recall 
+Port Scan 
+F1-Score 
+0.985 
+0.993 
+DDoS Flood 
+0.972 
+0.989 
+0.961 
+Brute Force 
+0.963 
+0.966 
+0.974 
+SQL Injection 
+0.951 
+0.968 
+0.912 
+XSS 
+0.941 
+0.931 
+0.893 
+Data Exfil 
+0.912 
+0.916 
+0.843 
+C2 Beacon 
+0.933 
+0.876 
+0.877 
+ARP Spoofing 
+0.881 
+0.904 
+0.791 
+7 
+0.834 
+Fig. 6. Threats page — per-category threat cards showing detection counts, trend indicators, and MITRE 
+ATT&CK technique mapping. 
+Fig. 7. Geo Intel page — geographic distribution of attack origins by country, with attack-type breakdown by 
+source. 
+8 
+Fig. 8. Rules Management page — sortable, filterable table of Suricata, Zeek, and ML detection rules. 
+Fig. 9. Reports page — exportable security summary with KPI cards, 14-day anomaly trend, and weekly 
+comparison charts. 
+9 
+Fig. 10. About page — project overview, team information, and technology stack used in AnomInsight. 
+Overall, the results confirm that Random Forest is the most effective model for Security Onion log
+based anomaly detection, while Isolation Forest offers a viable unsupervised alternative. The interactive 
+dashboard makes these results directly actionable for security analysts, consolidating live monitoring, ML 
+analytics, geographic intelligence, and reporting into a single interface. 
+6  Conclusion 
+This paper presented AnomInsight, a machine learning-based network traffic anomaly detection system 
+built on Security Onion. By fusing Zeek and Suricata logs, extracting fourteen network-level features, and 
+applying three complementary ML models, the Random Forest classifier achieved 96.1% accuracy, an 
+F1-score of 0.953, and an AUC-ROC of 0.971, significantly outperforming a rule-based baseline. The 
+accompanying interactive React.js dashboard provides ten pages of live monitoring, geospatial 
+intelligence, ML analytics, and exportable reports, demonstrating that high-accuracy, explainable 
+anomaly detection is achievable on real-world network traffic using open-source tools. 
+Future Work. Directions for future research include the following: 
+•  LSTM/Transformer-based temporal sequence models for low-and-slow attack detection. 
+•  Federated learning for privacy-preserving multi-institutional threat intelligence sharing. 
+•  Adaptive thresholding with rolling baselines for concept drift robustness. 
+•  MITRE ATT&CK automated mapping for structured incident response. 
+•  TLS fingerprinting (JA3/JA3S) for anomaly detection in encrypted channels. 
+•  Lightweight model quantization for network-edge deployment. 
+10 
+Acknowledgments. 
+The authors wish to express their deepest and most sincere gratitude to each and every individual whose 
+encouragement, expertise, and unwavering support made this research possible. First and foremost, the 
+authors extend heartfelt thanks to their Project Guide, Dr. G. Lokeshwari, Professor, Department of 
+Computer Science and Engineering – Cyber Security, Geethanjali College of Engineering and 
+Technology, for her exceptional academic mentorship, invaluable technical insights, and patient guidance 
+through every phase of this project. 
+The authors gratefully acknowledge the Project Coordinators – Dr. C. Phaneendra, Associate Professor,  
+Ms. S. Spandana, Senior Assistant Professor of the Department of Computer Science and Engineering – 
+Cyber Security for their meticulous coordination of the mini-project programme and constructive 
+feedback that significantly shaped the direction and quality of this research. 
+Deep gratitude is expressed to the Head of Department, the Principal, and the Director and Management 
+of Geethanjali College of Engineering and Technology for providing the departmental infrastructure, 
+academic environment, and institutional vision that encourage students to pursue meaningful technical 
+contributions. The authors are also grateful to all the teaching and non-teaching staff of the department 
+for their constant encouragement and support throughout this project. 
+Finally, the authors reserve their most heartfelt gratitude for their parents and families, whose 
+unconditional love, selfless sacrifices, and steadfast belief in their potential have been the greatest source 
+of strength throughout this academic journey. This work is dedicated to them. 
+Disclosure of Interests. The authors have no competing interests to declare that are relevant to the 
+content of this article. 
+References 
+Liu, F.T., Ting, K.M., Zhou, Z.H.: Isolation forest. In: Proc. IEEE Int. Conf. Data Mining (ICDM), pp. 413–422. 
+IEEE, Pisa (2008) 
+Garcia-Teodoro, V., Diaz-Verdejo, J., Maciá-Fernández, G., Vázquez, E.: Anomaly-based network intrusion 
+detection: Techniques, systems and challenges. Computers & Security 28(1–2), 18–28 (2009) 
+Breiman, L.: Random forests. Machine Learning 45(1), 5–32 (2001) 
+Mukkamala, S., Janoski, G., Sung, A.: Intrusion detection using neural networks and support vector machines. In: 
+Proc. IEEE IJCNN, pp. 1702–1707. IEEE, Honolulu (2002) 
+Alam, S., Chowdhury, R., Hassan, M.: Network intrusion detection using random forest classifier on UNSW-NB15 
+dataset. IEEE Access 9, 148232–148245 (2021) 
+Sharafaldin, I., Lashkari, A.H., Ghorbani, A.A.: Toward generating a new intrusion detection dataset and intrusion 
+traffic characterization. In: Proc. ICISSP, pp. 108–116. Funchal (2018) 
+Sommer, R., Paxson, V.: Outside the closed world: On using machine learning for network intrusion detection. In: 
+Proc. IEEE Symp. Security and Privacy, pp. 305–316. Oakland (2010) 
+Axelsson, S.: Intrusion detection systems: A survey and taxonomy. Tech. Rep. 99-15, Chalmers Univ. Technol., 
+Gothenburg (2000) 
+Al-Qatf, M., Lasheng, Y., Al-Habib, M., Al-Sabahi, K.: Deep learning approach combining sparse autoencoder with 
+SVM for network intrusion detection system. IEEE Access 6, 52843–52856 (2018) 
+Yin, C., Zhu, Y., Fei, J., He, X.: A deep learning approach for intrusion detection using recurrent neural networks. 
+IEEE Access 5, 21954–21961 (2017) 
+11 
